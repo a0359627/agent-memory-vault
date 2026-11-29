@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N1 番付</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 佈局：手機單欄。首頁主視覺是直書番付表，對戰畫面用星取表（白星／黒星）記勝負。 */
+  --ground:#F1EEF4;
+  --surface:#FFFFFF;
+  --ink:#1D1426;
+  --ink-soft:#61566D;
+  --line:#D8D0DF;
+  --murasaki:#4B2A72;
+  --on-murasaki:#FFFFFF;
+  --clay:#EADFCB;
+  --win:#16704F;
+  --loss:#B3261E;
+  --gold:#8F6A12;
+  --display:"Dela Gothic One","Hiragino Kaku Gothic StdN","Yu Gothic",sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --ja:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#150F1C; --surface:#211829; --ink:#F1ECF5; --ink-soft:#B4A8C0; --line:#3B2F47;
+    --murasaki:#B892EA; --on-murasaki:#170F20; --clay:#3A2F24;
+    --win:#62C89E; --loss:#F0877E; --gold:#DDB65E;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#150F1C; --surface:#211829; --ink:#F1ECF5; --ink-soft:#B4A8C0; --line:#3B2F47;
+  --murasaki:#B892EA; --on-murasaki:#170F20; --clay:#3A2F24;
+  --win:#62C89E; --loss:#F0877E; --gold:#DDB65E;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--ground); color:var(--ink);
+  font-family:var(--body); font-size:1rem; line-height:1.65;
+  -webkit-text-size-adjust:100%;
+}
+#app{max-width:34rem; margin:0 auto; padding:1.25rem 1rem 3rem; display:flex; flex-direction:column; gap:1.5rem}
+h1,h2,p,ol,ul,dl,dd{margin:0}
+ol,ul{padding:0; list-style:none}
+button{font:inherit; color:inherit; cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--murasaki); outline-offset:2px}
+.disp{font-family:var(--display); font-weight:400}
+[lang="ja"].ja{font-family:var(--ja)}
+u{text-decoration-thickness:2px; text-underline-offset:.28em}
+
+/* ── 首頁 ── */
+.top h1{font-family:var(--display); font-weight:400; font-size:2.6rem; line-height:1.1; letter-spacing:.02em}
+.top h1 span{color:var(--murasaki)}
+.top p{color:var(--ink-soft); margin-top:.35rem}
+
+.banzuke{
+  display:flex; flex-direction:row-reverse;
+  height:10rem; background:var(--surface);
+  border:3px solid var(--ink);
+}
+.banzuke li{
+  flex:var(--w) 1 0; min-width:0; position:relative;
+  display:flex; justify-content:center; align-items:flex-start; padding-top:.7rem;
+  border-left:1px solid var(--ink);
+  color:var(--ink-soft); opacity:.55;
+}
+.banzuke li:last-child{border-left:0}
+.banzuke .nm{writing-mode:vertical-rl; font-family:var(--display); font-size:var(--fs); line-height:1; letter-spacing:.06em; white-space:nowrap}
+.banzuke li.is-past{color:var(--ink); opacity:1}
+.banzuke li.is-now{background:var(--murasaki); color:var(--on-murasaki); opacity:1}
+.banzuke .you{
+  position:absolute; bottom:.45rem; left:50%; transform:translateX(-50%);
+  font-size:.7rem; line-height:1; white-space:nowrap; font-weight:700;
+}
+.now{font-size:1.05rem}
+.now b{font-family:var(--display); font-weight:400; color:var(--murasaki); font-size:1.25rem; margin-left:.2em; white-space:nowrap}
+
+.stats{display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+.stats div{padding:.7rem .25rem .6rem; border-left:1px solid var(--line)}
+.stats div:first-child{border-left:0; padding-left:0}
+.stats dt{font-size:.8rem; color:var(--ink-soft)}
+.stats dd{font-family:var(--display); font-size:1.15rem; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap}
+.stats dd small{font-family:var(--body); font-size:.8rem; margin-left:.1em}
+@media (max-width:23rem){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stats div:nth-child(3){border-left:0; padding-left:0}
+  .stats div:nth-child(n+3){border-top:1px solid var(--line)}
+}
+
+.play{display:grid; gap:.75rem}
+.big{
+  display:grid; grid-template-columns:auto 1fr; align-items:baseline; column-gap:1rem;
+  text-align:left; padding:1rem 1.1rem; border-radius:12px;
+  border:2px solid var(--ink); background:var(--surface);
+}
+.big .disp{font-size:1.6rem; line-height:1.2}
+.big small{font-size:.9rem; color:var(--ink-soft)}
+.big.primary{background:var(--murasaki); border-color:var(--murasaki); color:var(--on-murasaki)}
+.big.primary small{color:inherit; opacity:.85}
+.big:disabled{border-style:dashed; border-color:var(--line); color:var(--ink-soft)}
+.chk{display:flex; align-items:center; gap:.5rem; font-size:.9rem; color:var(--ink-soft)}
+.chk input{width:1.1rem; height:1.1rem; accent-color:var(--murasaki)}
+
+.sec h2{font-size:1rem; font-weight:500; color:var(--ink-soft); display:flex; align-items:baseline; gap:.6rem; margin-bottom:.6rem}
+.sec h2 .disp{font-size:1.6rem; color:var(--ink); line-height:1.2}
+.kinds{border-top:1px solid var(--line)}
+.kinds li{border-bottom:1px solid var(--line)}
+.kind-row{
+  width:100%; display:grid; grid-template-columns:1fr auto; gap:.2rem 1rem; align-items:center;
+  padding:.75rem 0; background:none; border:0; text-align:left;
+}
+.kind-row .nm{font-weight:700}
+.kind-row .nm small{font-weight:400; color:var(--ink-soft); font-size:.8rem; margin-left:.5em}
+.kind-row .go{grid-row:span 2; font-size:.9rem; font-weight:700; color:var(--murasaki); border:1.5px solid var(--murasaki); border-radius:999px; padding:.3rem .8rem; white-space:nowrap}
+.meter{display:flex; align-items:center; gap:.6rem; font-size:.8rem; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.meter i{flex:1; height:.5rem; background:var(--clay); border-radius:999px; overflow:hidden; display:block; max-width:12rem}
+.meter i b{display:block; height:100%; background:var(--win); border-radius:999px}
+
+.log li{display:grid; grid-template-columns:auto 1fr; gap:.25rem 1rem; align-items:center; padding:.6rem 0; border-bottom:1px solid var(--line)}
+.log li:first-child{border-top:1px solid var(--line)}
+.log .res{font-family:var(--display); font-variant-numeric:tabular-nums; white-space:nowrap}
+.log .mv{font-size:.9rem; color:var(--ink-soft)}
+.log .hoshi{grid-column:1 / -1}
+
+details.rules{border-top:1px solid var(--line); padding-top:.75rem}
+details.rules summary{cursor:pointer; font-weight:700}
+details.rules ul{margin-top:.6rem; display:grid; gap:.4rem; color:var(--ink-soft); font-size:.95rem; padding-left:1.1rem; list-style:disc}
+.reset{margin-top:.9rem; display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; font-size:.9rem}
+.link{background:none; border:0; padding:0; color:var(--loss); text-decoration:underline; text-underline-offset:.2em}
+.foot{font-size:.85rem; color:var(--ink-soft); display:grid; gap:.3rem}
+.foot a{color:var(--murasaki)}
+
+/* ── 對戰 ── */
+.bar{display:flex; align-items:center; justify-content:space-between; gap:.75rem}
+.bar .mode{font-family:var(--display); font-size:1.1rem}
+.bar .mode small{font-family:var(--body); font-size:.85rem; color:var(--ink-soft); margin-left:.5em}
+.bar .tally{font-family:var(--display); font-variant-numeric:tabular-nums; white-space:nowrap}
+.ghost{background:none; border:1.5px solid var(--line); border-radius:999px; padding:.3rem .85rem; font-size:.9rem}
+.quit{display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; padding:.75rem .9rem; border:1.5px solid var(--loss); border-radius:10px; background:var(--surface); font-size:.95rem}
+.quit span{flex:1 1 12rem}
+
+.hoshi{display:grid; grid-template-columns:repeat(var(--n,15),minmax(0,1.5rem)); gap:.25rem}
+.hoshi li{aspect-ratio:1; border-radius:50%; border:2px dotted var(--line)}
+.hoshi li.w{border:2px solid var(--ink); background:var(--surface)}
+.hoshi li.l{border:2px solid var(--ink); background:var(--ink)}
+.hoshi li.cur{border:2px solid var(--murasaki)}
+.hoshi.mini{grid-template-columns:repeat(15,minmax(0,.9rem)); gap:.2rem}
+.hoshi.mini li{border-width:1.5px}
+
+.clock{display:flex; align-items:center; gap:.75rem; font-size:.85rem; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.clock i{flex:1; height:.4rem; background:var(--clay); border-radius:999px; overflow:hidden; display:block}
+.clock i b{display:block; height:100%; width:100%; background:var(--murasaki); transform-origin:left center}
+.clock.low i b{background:var(--loss)}
+.clock.low span{color:var(--loss); font-weight:700}
+
+.q{display:grid; gap:1rem}
+.q .kind{font-size:.9rem; color:var(--ink-soft)}
+.q .kind b{color:var(--ink); margin-right:.6em}
+.stem{font-family:var(--ja); font-weight:500; font-size:1.3rem; line-height:1.9; overflow-wrap:anywhere}
+.stem.word{font-family:var(--display); font-size:1.9rem; line-height:1.3; color:var(--murasaki)}
+.slot{display:inline-block; min-width:2.6em; text-align:center; border-bottom:2px solid var(--ink); margin:0 .15em; line-height:1.5; color:var(--murasaki)}
+.slot.star{color:var(--gold)}
+.slot.filled{min-width:0; padding:0 .2em; color:var(--ink)}
+.slot.filled.star{background:var(--clay); border-bottom-color:var(--gold)}
+
+.opts{display:grid; gap:.6rem}
+.opt{
+  display:grid; grid-template-columns:auto 1fr auto; gap:.8rem; align-items:center;
+  text-align:left; width:100%; min-height:3.4rem; padding:.7rem .9rem;
+  border:1.5px solid var(--line); border-radius:10px; background:var(--surface);
+}
+.opt .mk{
+  width:2rem; height:1.4rem; border:1.5px solid var(--ink-soft); border-radius:50%;
+  display:grid; place-items:center; font-size:.8rem; line-height:1; font-variant-numeric:tabular-nums; color:var(--ink-soft);
+}
+.opt .tx{font-family:var(--ja); font-weight:500; font-size:1.08rem; line-height:1.7; overflow-wrap:anywhere}
+.opt .tag{font-size:.8rem; font-weight:700; white-space:nowrap}
+.opt:not(:disabled):hover{border-color:var(--ink)}
+.opt:not(:disabled):active .mk{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.opt:disabled{color:var(--ink)}
+.opt.is-right{border-color:var(--win); border-width:2px}
+.opt.is-right .mk{background:var(--win); border-color:var(--win); color:var(--surface)}
+.opt.is-right .tag{color:var(--win)}
+.opt.is-wrong{border-color:var(--loss); border-width:2px}
+.opt.is-wrong .mk{background:var(--loss); border-color:var(--loss); color:var(--surface)}
+.opt.is-wrong .tag{color:var(--loss)}
+.opt.is-dim{opacity:.55}
+
+.verdict{display:grid; gap:.5rem; padding:1rem; background:var(--surface); border:1.5px solid var(--line); border-radius:10px}
+.verdict h2{font-family:var(--display); font-weight:400; font-size:1.4rem; line-height:1.2; display:flex; align-items:baseline; gap:.6rem}
+.verdict h2 small{font-family:var(--body); font-size:.9rem; color:var(--ink-soft)}
+.verdict.won h2{color:var(--win)}
+.verdict.lost h2{color:var(--loss)}
+.ans{font-family:var(--ja); font-weight:700; font-size:1.05rem; line-height:1.8}
+.ans span{font-family:var(--body); font-weight:400; font-size:.85rem; color:var(--ink-soft); margin-right:.5em}
+.why{font-size:.98rem; line-height:1.8}
+.nextbar{position:sticky; bottom:.75rem}
+.btn{
+  width:100%; padding:.85rem 1rem; border-radius:10px; font-weight:700; font-size:1.05rem;
+  border:2px solid var(--murasaki); background:var(--murasaki); color:var(--on-murasaki);
+}
+.btn.alt{background:var(--surface); color:var(--murasaki)}
+.btn.sm{width:auto; padding:.4rem .9rem; font-size:.9rem}
+.btn.danger{border-color:var(--loss); background:var(--loss); color:var(--surface)}
+
+/* ── 結果 ── */
+.final{display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1.25rem}
+.score{font-family:var(--display); font-size:3rem; line-height:1.05; font-variant-numeric:tabular-nums}
+.stamp{
+  font-family:var(--display); font-size:1.4rem; line-height:1; padding:.5rem .7rem;
+  border:3px solid currentColor; border-radius:6px; transform:rotate(-6deg); white-space:nowrap;
+}
+.stamp.s-win{color:var(--win)} .stamp.s-loss{color:var(--loss)} .stamp.s-gold{color:var(--gold)}
+.move{font-size:1.1rem}
+.move b{font-family:var(--display); font-weight:400; font-size:1.3rem; margin:0 .1em; white-space:nowrap}
+.move .up{color:var(--win); font-weight:700} .move .down{color:var(--loss); font-weight:700}
+.misses details{border-bottom:1px solid var(--line)}
+.misses details:first-of-type{border-top:1px solid var(--line)}
+.misses summary{cursor:pointer; padding:.7rem 0; display:grid; grid-template-columns:auto 1fr; gap:.2rem .7rem; align-items:baseline}
+.misses summary .k{font-size:.8rem; color:var(--ink-soft); white-space:nowrap}
+.misses summary .s{font-family:var(--ja); font-weight:500; overflow-wrap:anywhere}
+.misses .body{padding:0 0 .9rem; display:grid; gap:.4rem}
+.misses .yours{font-size:.9rem; color:var(--loss)}
+.misses .yours span{font-family:var(--ja)}
+.actions{display:grid; gap:.6rem}
+.none{color:var(--ink-soft)}
+
+@media (prefers-reduced-motion:no-preference){
+  .hoshi li.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1) backwards}
+  .hoshi.reveal li{animation:pop .3s cubic-bezier(.2,1.6,.4,1) backwards; animation-delay:calc(var(--i) * 55ms)}
+  .stamp.drop{animation:drop .45s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay:var(--d,0ms)}
+  .verdict{animation:rise .2s ease-out backwards}
+}
+@keyframes pop{from{transform:scale(.2); opacity:0}}
+@keyframes drop{from{transform:rotate(-6deg) scale(2.2); opacity:0}}
+@keyframes rise{from{transform:translateY(6px); opacity:0}}
+
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// 題庫：依 JLPT N1「言語知識」題型原創。
+// 一般題：o[0] 永遠是正解，顯示時才洗牌。{…} 是畫線部分。
+// 句子重組（t:"s"）：parts 是正確順序，star 是 ★ 所在位置（0 起算）。
+const Q = [
+  // ───────── 漢字讀音 ─────────
+  {id:"k01",t:"k",q:"彼は{潔く}自分の誤りを認めた。",o:["いさぎよく","こころよく","きよく","いさましく"],e:"潔い（いさぎよい）：乾脆、不拖泥帶水。「快く（こころよく）」是爽快答應，「清く（きよく）」是清白，「勇ましく（いさましく）」是勇敢。"},
+  {id:"k02",t:"k",q:"警察が事故の原因を{究明}している。",o:["きゅうめい","きゅうみょう","くめい","きゅうめん"],e:"究明（きゅうめい）：查明原因、真相。「明」在這裡讀めい，不讀みょう。"},
+  {id:"k03",t:"k",q:"式典は{厳か}な雰囲気の中で行われた。",o:["おごそか","おろそか","おだやか","なごやか"],e:"厳か（おごそか）：莊嚴肅穆。「疎か（おろそか）」是馬虎，「穏やか（おだやか）」是平穩，「和やか（なごやか）」是和睦。"},
+  {id:"k04",t:"k",q:"まず現状を正確に{把握}する必要がある。",o:["はあく","はおく","はにぎ","わあく"],e:"把握（はあく）：掌握、充分理解。「握」音讀あく，如「握手（あくしゅ）」。"},
+  {id:"k05",t:"k",q:"景気回復の{兆し}が見え始めた。",o:["きざし","しるし","あかし","もよおし"],e:"兆し（きざし）：徵兆、苗頭。「印（しるし）」是記號，「証（あかし）」是證明，「催し（もよおし）」是活動。"},
+  {id:"k06",t:"k",q:"長年の努力がようやく{報われた}。",o:["むくわれた","すくわれた","うやまわれた","したわれた"],e:"報われる（むくわれる）：得到回報。「救われる（すくわれる）」得救，「敬われる（うやまわれる）」受尊敬，「慕われる（したわれる）」受愛戴。"},
+  {id:"k07",t:"k",q:"原油価格の{高騰}が続いている。",o:["こうとう","こうどう","こうしょう","たかとう"],e:"高騰（こうとう）：價格飛漲。「騰」音讀とう，如「沸騰（ふっとう）」。"},
+  {id:"k08",t:"k",q:"新しい発見が従来の定説を{覆した}。",o:["くつがえした","ひるがえした","くりかえした","うらがえした"],e:"覆す（くつがえす）：推翻。「翻す（ひるがえす）」是翻轉、改變態度，「繰り返す」是重複，「裏返す」是翻面。"},
+  {id:"k09",t:"k",q:"交渉は{円滑}に進んだ。",o:["えんかつ","えんこつ","えんがつ","まるかつ"],e:"円滑（えんかつ）：順利。「滑」在這裡讀かつ，如「滑走路（かっそうろ）」；讀こつ的是「滑稽（こっけい）」。"},
+  {id:"k10",t:"k",q:"若者の活字離れが{顕著}になっている。",o:["けんちょ","けんちょう","げんちょ","けんしょ"],e:"顕著（けんちょ）：顯著。「著」讀ちょ，是短音，如「著者（ちょしゃ）」。"},
+  {id:"k11",t:"k",q:"相手の気持ちを{察する}。",o:["さっする","せっする","さつする","はっする"],e:"察する（さっする）：體察、推測。「接する（せっする）」是接觸，「発する（はっする）」是發出。"},
+  {id:"k12",t:"k",q:"山の{麓}に小さな村がある。",o:["ふもと","ほとり","みなもと","いただき"],e:"麓（ふもと）：山腳。「辺（ほとり）」是岸邊，「源（みなもと）」是源頭，「頂（いただき）」是山頂。"},
+  {id:"k13",t:"k",q:"計画は資金不足で{頓挫}した。",o:["とんざ","とんさ","どんざ","じゅんざ"],e:"頓挫（とんざ）：中途受挫、停擺。「頓」音讀とん，如「整頓（せいとん）」。"},
+  {id:"k14",t:"k",q:"家賃の支払いが{滞って}いる。",o:["とどこおって","とどまって","たまって","こじれて"],e:"滞る（とどこおる）：拖欠、停滯。「留まる（とどまる）」是停留，「溜まる（たまる）」是累積，「拗れる（こじれる）」是事情惡化、糾纏不清。"},
+  {id:"k15",t:"k",q:"図書館で古い資料を{閲覧}した。",o:["えつらん","けんらん","かんらん","えっけん"],e:"閲覧（えつらん）：閱覽。「絢爛（けんらん）」是華麗，「観覧（かんらん）」是參觀，「謁見（えっけん）」是晉見。"},
+  {id:"k16",t:"k",q:"患者の容体が{著しく}悪化した。",o:["いちじるしく","はなはだしく","おびただしく","まぎらわしく"],e:"著しい（いちじるしい）：顯著、明顯。「甚だしい（はなはだしい）」是過分，「夥しい（おびただしい）」是數量驚人，「紛らわしい（まぎらわしい）」是容易混淆。"},
+  {id:"k17",t:"k",q:"彼は相手の要求をきっぱりと{拒んだ}。",o:["こばんだ","はばんだ","いどんだ","からんだ"],e:"拒む（こばむ）：拒絕。「阻む（はばむ）」是阻擋，「挑む（いどむ）」是挑戰，「絡む（からむ）」是纏上。"},
+  {id:"k18",t:"k",q:"両国は条約を{批准}した。",o:["ひじゅん","ひしゅん","ひじゅう","ひすい"],e:"批准（ひじゅん）：批准條約。「准」音讀じゅん，如「准教授（じゅんきょうじゅ）」。"},
+  {id:"k19",t:"k",q:"両者の主張には大きな{隔たり}がある。",o:["へだたり","かたより","こだわり","いつわり"],e:"隔たり（へだたり）：差距、隔閡。「偏り（かたより）」是偏頗，「拘り（こだわり）」是講究，「偽り（いつわり）」是虛假。"},
+  {id:"k20",t:"k",q:"記者が政治家の不正を{暴いた}。",o:["あばいた","さばいた","はじいた","そむいた"],e:"暴く（あばく）：揭發。「裁く（さばく）」是審判，「弾く（はじく）」是彈開，「背く（そむく）」是違背。"},
+
+  // ───────── 文脈規定 ─────────
+  {id:"c01",t:"c",q:"新製品の開発は、予算の（　）で中止になった。",o:["都合","加減","具合","調子"],e:"「〜の都合で」：因為…的關係。「予算の都合」是固定說法，指預算上的考量。「加減」是程度，「具合」是狀況，「調子」是狀態，都不這樣表示原因。"},
+  {id:"c02",t:"c",q:"彼女の提案は、会議で（　）却下された。",o:["あっさり","うっかり","ぎっしり","ゆったり"],e:"あっさり：輕易地、乾脆地。「うっかり」是不小心，「ぎっしり」是塞得滿滿，「ゆったり」是寬鬆悠閒。"},
+  {id:"c03",t:"c",q:"この治療法は、患者の体への（　）が軽い。",o:["負担","負債","負傷","重圧"],e:"負担（ふたん）：負擔。「体への負担が軽い／大きい」是常見搭配。「負債」是債務，「負傷」是受傷，「重圧」指精神上的沉重壓力，不說「軽い」。"},
+  {id:"c04",t:"c",q:"長年の研究がようやく実を（　）。",o:["結んだ","開いた","咲いた","生んだ"],e:"実を結ぶ（みをむすぶ）：努力有了成果。這是慣用句，動詞固定用「結ぶ」。"},
+  {id:"c05",t:"c",q:"両国の関係は、この事件を（　）に急速に悪化した。",o:["契機","動機","好機","危機"],e:"「〜を契機に」：以…為轉折點。「動機」是做事的動機，「好機」是好機會，「危機」是危機，都不能套進「〜を〜に」表示轉捩點。"},
+  {id:"c06",t:"c",q:"開票作業は（　）を迎え、まもなく結果が判明する。",o:["大詰め","大幅","大柄","大筋"],e:"大詰め（おおづめ）：最後階段。「大詰めを迎える」是固定搭配。「大幅」是大幅度，「大柄」是身材高大，「大筋」是大致內容。"},
+  {id:"c07",t:"c",q:"その言い方は誤解を（　）おそれがある。",o:["招く","誘う","寄せる","導く"],e:"誤解を招く（まねく）：招致誤會。「招く」常接不好的結果，如「混乱を招く」「不信を招く」。"},
+  {id:"c08",t:"c",q:"資金の（　）が立たず、出店を断念した。",o:["めど","つて","わく","すじ"],e:"めど（目処）：頭緒、眉目。「めどが立つ／つく」表示事情有了著落。「つて」是門路、人脈，「枠（わく）」是框架、名額，「筋（すじ）」是條理。"},
+  {id:"c09",t:"c",q:"彼は（　）な性格で、些細なことでもくよくよ悩む。",o:["神経質","無頓着","大ざっぱ","のんき"],e:"神経質（しんけいしつ）：容易在意小事。後面的「些細なことでもくよくよ悩む」（小事也耿耿於懷）是線索。「無頓着」是不在乎，「大ざっぱ」是粗枝大葉，「のんき」是悠哉。"},
+  {id:"c10",t:"c",q:"両者の主張が対立し、交渉は（　）している。",o:["難航","欠航","運航","密航"],e:"難航（なんこう）：進展困難。「欠航」是停航，「運航」是航班營運，「密航」是偷渡。"},
+  {id:"c11",t:"c",q:"そんな（　）言い訳は通用しない。",o:["見え透いた","見晴らした","見落とした","見合わせた"],e:"見え透いた（みえすいた）：一眼就能看穿的。「見え透いた嘘／言い訳」是常見搭配。「見落とす」是看漏，「見合わせる」是暫緩。"},
+  {id:"c12",t:"c",q:"彼は会社の金を（　）した疑いで逮捕された。",o:["横領","押収","徴収","没収"],e:"横領（おうりょう）：侵占、盜用公款。「押収」是警方扣押，「徴収」是徵收，「没収」是沒收，這三個的主體都是公權力一方。"},
+  {id:"c13",t:"c",q:"新人の田中さんは、仕事の（　）が早い。",o:["のみこみ","とりくみ","おもいこみ","うちこみ"],e:"飲み込みが早い：理解、上手得快。「取り組み」是致力、對策，「思い込み」是先入為主，「打ち込み」是投入、輸入。"},
+  {id:"c14",t:"c",q:"相手の猛攻をなんとか（　）、一点差で逃げ切った。",o:["しのいで","つのって","になって","ひたって"],e:"凌ぐ（しのぐ）：撐過、抵擋住。「募る（つのる）」是招募、越來越強，「担う（になう）」是肩負，「浸る（ひたる）」是沉浸。"},
+  {id:"c15",t:"c",q:"彼は（　）態度で、不当な要求を拒否した。",o:["毅然とした","漠然とした","雑然とした","歴然とした"],e:"毅然とした（きぜんとした）：堅定、不為所動。「漠然とした」是模糊，「雑然とした」是雜亂，「歴然とした」是明顯，常接「差」「事実」。"},
+  {id:"c16",t:"c",q:"経費を（　）するため、出張の回数を減らした。",o:["削減","削除","減退","減量"],e:"削減（さくげん）：刪減預算、經費、人員。「削除」是刪除文字或資料，「減退」是食慾、體力衰退，「減量」是減重或減少份量。"},
+  {id:"c17",t:"c",q:"彼女の演奏は多くの聴衆を（　）した。",o:["魅了","完了","修了","終了"],e:"魅了（みりょう）：使人著迷。其餘三個都是結束、完成：「完了」是完成，「修了」是修完課程，「終了」是結束。"},
+  {id:"c18",t:"c",q:"急な雨で、せっかくの計画が（　）になった。",o:["台無し","根こそぎ","手探り","棒読み"],e:"台無し（だいなし）：泡湯、全毀。「根こそぎ」是連根拔起，「手探り」是摸索，「棒読み」是沒有抑揚地唸。"},
+  {id:"c19",t:"c",q:"同じ話を何度も聞かされて、もう（　）だ。",o:["うんざり","すんなり","あっさり","きっぱり"],e:"うんざり：厭煩、受夠了。「すんなり」是順利地，「あっさり」是乾脆、清淡，「きっぱり」是斷然。"},
+  {id:"c20",t:"c",q:"景気の先行きは依然として（　）だ。",o:["不透明","不規則","不本意","不器用"],e:"不透明（ふとうめい）：前景不明朗。「先行きが不透明」是新聞常用搭配。「不本意」是非本意，「不器用」是笨拙。"},
+
+  // ───────── 近義替換 ─────────
+  {id:"p01",t:"p",q:"彼は{かねてから}留学を希望していた。",o:["以前から","急に","一時的に","ひそかに"],e:"かねてから：老早就、一直以來。＝「以前から」「前々から」。"},
+  {id:"p02",t:"p",q:"部長の話はいつも{くどい}。",o:["しつこい","短い","難しい","厳しい"],e:"くどい：囉嗦、同樣的話講個不停。最接近「しつこい」。"},
+  {id:"p03",t:"p",q:"制度を{抜本的に}見直す必要がある。",o:["根本的に","部分的に","一時的に","段階的に"],e:"抜本的（ばっぽんてき）：從根本上、徹底。＝「根本的に」。"},
+  {id:"p04",t:"p",q:"その金額を聞いて{仰天した}。",o:["とても驚いた","とても喜んだ","とても怒った","とても困った"],e:"仰天する（ぎょうてんする）：大吃一驚。"},
+  {id:"p05",t:"p",q:"計画は{おおむね}順調に進んでいる。",o:["だいたい","非常に","意外に","少しずつ"],e:"おおむね（概ね）：大致上。＝「だいたい」。"},
+  {id:"p06",t:"p",q:"出発の日程を{繰り上げる}ことになった。",o:["早める","遅らせる","取りやめる","決め直す"],e:"繰り上げる：把日程提前。相反詞是「繰り下げる」（延後）。"},
+  {id:"p07",t:"p",q:"新しい機械は{すこぶる}調子がいい。",o:["非常に","わりと","一応","少しだけ"],e:"すこぶる（頗る）：非常、相當。偏書面的說法。"},
+  {id:"p08",t:"p",q:"記者会見で大臣が{釈明}した。",o:["弁解","謝罪","報告","反論"],e:"釈明（しゃくめい）：針對誤會或批評做出解釋。最接近「弁解」。「謝罪」是道歉，沒有解釋的意思。"},
+  {id:"p09",t:"p",q:"仕事は{あらかた}片付いた。",o:["ほとんど","すっかり","ようやく","あっという間に"],e:"あらかた：大部分、差不多。＝「ほとんど」「おおかた」。「すっかり」是完全，程度不同。"},
+  {id:"p10",t:"p",q:"突然の指名に、彼は{うろたえた}。",o:["慌てた","喜んだ","怒った","黙った"],e:"うろたえる（狼狽える）：驚慌失措。＝「慌てる」。"},
+  {id:"p11",t:"p",q:"両チームの実力は{互角だ}。",o:["同じくらいだ","かなり違う","非常に高い","まだ足りない"],e:"互角（ごかく）：勢均力敵、不分上下。"},
+  {id:"p12",t:"p",q:"事件解決の{手がかり}がまだない。",o:["ヒント","予算","人手","期限"],e:"手がかり：線索。最接近「ヒント」。"},
+  {id:"p13",t:"p",q:"{不用意な}発言が問題になった。",o:["不注意な","意地悪な","正直な","大げさな"],e:"不用意（ふようい）：沒有多想、不慎。＝「不注意な」「うかつな」。"},
+  {id:"p14",t:"p",q:"彼の意見は{ありきたりだ}。",o:["平凡だ","独特だ","率直だ","否定的だ"],e:"ありきたり：老套、隨處可見。＝「平凡」「ありふれた」。"},
+
+  // ───────── 用法 ─────────
+  {id:"u01",t:"u",q:"見込み",o:["医者によると、来週には退院できる{見込み}だそうだ。","山頂からの{見込み}は素晴らしかった。","引っ越しの前に、新しい部屋を{見込み}に行った。","彼は人の{見込み}ばかり気にしている。"],e:"見込み（みこみ）：預計、可能性。「〜見込みだ」表示預期會如此。山頂的景色要用「眺め／見晴らし」，事先看房要用「下見」，在意別人的眼光要用「目」。"},
+  {id:"u02",t:"u",q:"いたわる",o:["年老いた両親を{いたわる}気持ちを忘れてはいけない。","壊れた時計を{いたわって}、また動くようにした。","友人の合格を{いたわって}、パーティーを開いた。","道に迷った観光客を駅まで{いたわった}。"],e:"労わる（いたわる）：體恤、慰勞，對象是老人、病人、辛苦的人。修時鐘用「直す」，慶祝合格用「祝う」，帶人去車站用「案内する」。"},
+  {id:"u03",t:"u",q:"はなはだしい",o:["それは{はなはだしい}誤解だ。","今日は{はなはだしい}天気で、散歩にちょうどいい。","駅前に{はなはだしい}ビルが建った。","彼女は{はなはだしい}声で歌を歌った。"],e:"甚だしい（はなはだしい）：程度太過、離譜，多用在負面的事，如「はなはだしい誤解／勘違い／被害」。好天氣用「すばらしい」，大樓用「巨大な」，歌聲用「美しい／大きな」。"},
+  {id:"u04",t:"u",q:"軒並み",o:["台風の影響で、午後の便は{軒並み}欠航となった。","彼は{軒並み}の努力で合格を勝ち取った。","この店の料理は{軒並み}の味で、特徴がない。","二人は{軒並み}歩いて家に帰った。"],e:"軒並み（のきなみ）：全都、一律，指同類的東西一個接一個都如此。非比尋常的努力用「並々ならぬ」，味道普通用「月並み」，並肩走用「並んで」。"},
+  {id:"u05",t:"u",q:"あっけない",o:["注目の決勝戦は、{あっけない}結末で終わった。","彼は{あっけない}性格で、誰とでもすぐ仲良くなる。","休日は{あっけない}服装で過ごすことが多い。","この道は{あっけなくて}、夜は一人で歩けない。"],e:"あっけない：太快、太簡單就結束，令人意猶未盡。「あっけない結末／幕切れ」是常見搭配。個性好相處用「気さくな」，服裝隨興用「ラフな」，路上冷清用「寂しくて」。"},
+  {id:"u06",t:"u",q:"めきめき",o:["留学してから、彼女の英語は{めきめき}上達した。","雨が{めきめき}降ってきたので、急いで帰った。","発表の前は、緊張で胸が{めきめき}する。","床が{めきめき}に磨かれている。"],e:"めきめき：進步、成長快得看得出來。常接「上達する／腕を上げる／頭角を現す」。雨勢用「ざあざあ」，心跳用「どきどき」，發亮用「ぴかぴか」。"},
+  {id:"u07",t:"u",q:"処置",o:["けが人に応急{処置}を施してから、救急車を呼んだ。","古くなった家具を{処置}して、新しいものを買った。","資料は、棚の一番上に{処置}してある。","彼は部長の{処置}に昇進した。"],e:"処置（しょち）：處置、治療措施。「応急処置を施す」是固定搭配。丟掉舊家具用「処分」，放在架上用「保管」，升上某職位用「地位／ポスト」。"},
+  {id:"u08",t:"u",q:"心当たり",o:["部屋の鍵がなくなったが、どこで落としたか{心当たり}がない。","彼女の細やかな{心当たり}に、いつも感謝している。","面接の前に、しっかり{心当たり}を決めておいた。","彼は{心当たり}が強くて、すぐ人とぶつかる。"],e:"心当たり（こころあたり）：心裡有底、想得到的線索。「心当たりがある／ない」是固定搭配。體貼用「心遣い」，心理準備用「覚悟／心構え」，個性好強用「気が強い」。"},
+
+  // ───────── 文法 ─────────
+  {id:"g01",t:"g",q:"度重なるけが（　）、彼は40歳まで現役を続けた。",o:["をものともせず","にひきかえ","はおろか","ともなると"],e:"「〜をものともせず」：不把困難當一回事。前面接困難、障礙，後面接積極的行動。「〜にひきかえ」是與…相反，「〜はおろか」是別說…連，「〜ともなると」是一旦到了…的程度。"},
+  {id:"g02",t:"g",q:"この作品は、作者の長年の経験（　）書けないものだ。",o:["なくしては","なしでも","をよそに","にもまして"],e:"「〜なくして（は）〜ない」：沒有…就無法…。前面接名詞，後面接否定。"},
+  {id:"g03",t:"g",q:"彼は部屋に入る（　）、大声で怒鳴り始めた。",o:["なり","とたん","次第","がてら"],e:"「動詞辭書形＋なり」：一…就立刻…，描述他人出乎意料的動作。「とたん」要接た形（入ったとたん），「次第」接ます形而且不能講過去的事，「がてら」是順便。"},
+  {id:"g04",t:"g",q:"この町に引っ越してから（　）、毎日が驚きの連続だ。",o:["というもの","といえども","とあって","としたら"],e:"「〜てからというもの」：自從…以來，一直處在變化後的狀態。"},
+  {id:"g05",t:"g",q:"お忙しい（　）、わざわざお越しいただきありがとうございます。",o:["ところを","ものを","ばかりに","あまり"],e:"「〜ところを」：在您…的時候還麻煩您。致謝、致歉的固定說法，如「お忙しいところを」「お休みのところを」。"},
+  {id:"g06",t:"g",q:"彼女がどれほど苦労したかは、想像（　）。",o:["にかたくない","にたえない","にあたらない","にこしたことはない"],e:"「〜にかたくない」：不難…。幾乎只接「想像」「察する」「理解」。「〜にたえない」是不堪…，「〜にあたらない」是用不著…，「〜にこしたことはない」是最好…。"},
+  {id:"g07",t:"g",q:"大学生（　）、自分の行動には自分で責任を持つべきだ。",o:["ともなれば","ときたら","にしては","ならいざしらず"],e:"「〜ともなれば／ともなると」：一旦到了…這個階段，自然就該…。「〜ときたら」是說到…（帶抱怨），「〜にしては」是以…來說（與預期不符），「〜ならいざしらず」是如果是…還另當別論。"},
+  {id:"g08",t:"g",q:"優勝できたのは、チーム全員の努力（　）。",o:["あってのことだ","までのことだ","というところだ","ずくめだ"],e:"「AあってのB」：有 A 才有 B。「〜あってのことだ」表示正因為有…才辦得到。「〜までのことだ」是大不了…，「〜というところだ」是頂多…，「〜ずくめ」是清一色…。"},
+  {id:"g09",t:"g",q:"あの冷静な彼（　）、取り乱すことがあるのだ。",o:["にして","として","にとって","をもって"],e:"「〜にして」：就連…都…。前面放程度很高的人或階段，表示連這樣的人也如此。常見「あの彼にして」「この親にしてこの子あり」。"},
+  {id:"g10",t:"g",q:"一日も早く現場に復帰する（　）、リハビリに励んでいる。",o:["べく","べき","べからず","べくもない"],e:"「動詞辭書形＋べく」：為了…，是書面語，等於「ために」。「べき」是應該，「べからず」是不得…，「べくもない」是根本不可能…。"},
+  {id:"g11",t:"g",q:"今さら後悔した（　）、どうにもならない。",o:["ところで","ところが","ところを","ところに"],e:"「〜たところで」：就算…也沒用。後面接否定或消極的結果。「〜たところが」是結果卻…，表示意外的結果。"},
+  {id:"g12",t:"g",q:"彼は事情を知り（　）、何も教えてくれなかった。",o:["ながら","がてら","そばから","ずくめで"],e:"「ます形＋ながら（も）」：雖然…卻…，是逆接。「知りながら」「残念ながら」都是這個用法。「がてら」是順便，「そばから」接辭書形或た形，「ずくめ」接名詞。"},
+  {id:"g13",t:"g",q:"彼の実力（　）すれば、合格は間違いないだろう。",o:["をもって","にして","として","について"],e:"「〜をもってすれば」：憑…的話就辦得到。「をもって」表示手段、依據。"},
+  {id:"g14",t:"g",q:"親の心配（　）、彼は危険な冬山登山を続けている。",o:["をよそに","をかねて","を皮切りに","をおいて"],e:"「〜をよそに」：不顧他人的擔心、反對、期待。「〜をかねて」是兼作…，「〜を皮切りに」是以…為開端，「〜をおいて」是除了…之外。"},
+  {id:"g15",t:"g",q:"取引先に暴言を吐くなど、社会人（　）行為だ。",o:["にあるまじき","ならではの","にたる","なりの"],e:"「〜にあるまじき＋名詞」：身為…不該有的。前面接身分、職業。「〜ならではの」是只有…才有的（正面評價），「〜にたる」是值得…，「〜なりの」是與…相應的。"},
+  {id:"g16",t:"g",q:"雨が降ろうが（　）、大会は予定どおり行います。",o:["降るまいが","降らないが","降らずが","降るまじが"],e:"「〜ようが〜まいが」：不管…還是不…。同一個動詞，前面用意向形＋が，後面用辭書形＋まいが。"},
+  {id:"g17",t:"g",q:"あの店員の態度（　）、客を客とも思っていない。",o:["ときたら","とあれば","ともなると","とはいえ"],e:"「〜ときたら」：說到…真是的。提起話題並表達不滿、責難。"},
+  {id:"g18",t:"g",q:"東京公演（　）、全国10都市でコンサートが行われる。",o:["を皮切りに","を限りに","をもとに","を余儀なく"],e:"「〜を皮切りに」：以…為開端，之後接連展開。「〜を限りに」是以…為最後一次，意思正好相反。"},
+  {id:"g19",t:"g",q:"本日（　）、当店は閉店いたします。",o:["をもって","にあって","に至って","をおいて"],e:"「〜をもって」：以…為期限，是正式公告用語。「本日をもって」＝到今天為止。「〜にあって」是處於…的情況，「〜に至って」是到了…的地步，「〜をおいて」是除了…之外。"},
+  {id:"g20",t:"g",q:"今年の夏は、例年（　）暑さが厳しい。",o:["にもまして","にかけても","にあって","にそくして"],e:"「〜にもまして」：比…更加。「例年にもまして」「以前にもまして」是常見搭配。「〜にそくして」是依照…。"},
+  {id:"g21",t:"g",q:"やるべきことはすべてやった。あとは結果を待つ（　）。",o:["のみだ","しまつだ","かぎりだ","ほどだ"],e:"「動詞辭書形＋のみだ」：只剩…、只有…，等於「だけだ」，是書面語。「〜しまつだ」是落得…的下場，「〜かぎりだ」接形容詞表示…極了。"},
+  {id:"g22",t:"g",q:"彼は借金を重ね、ついには家まで手放す（　）。",o:["しまつだ","かぎりだ","までだ","ものだ"],e:"「〜しまつだ」：最後竟落得…的地步。前面敘述一連串不好的經過，常和「ついには」「あげくのはてに」呼應。"},
+  {id:"g23",t:"g",q:"一流の選手（　）、ミスをすることはある。",o:["といえども","ともなると","とあって","ときたら"],e:"「〜といえども」：即使是…也…。「〜ともなると」後面要接理所當然如此的內容，方向相反。"},
+  {id:"g24",t:"g",q:"人気歌手が来る（　）、会場には朝から長い列ができた。",o:["とあって","とあれば","とはいえ","といえども"],e:"「〜とあって」：因為是…這種特殊情況，所以…。後面接觀察到的客觀狀況。「〜とあれば」是假定「如果是為了…」，後面接說話者的意志，不用來敘述已經發生的事。"},
+  {id:"g25",t:"g",q:"子どもの将来のため（　）、どんな苦労もいとわない。",o:["とあれば","とあって","とばかりに","ときたら"],e:"「〜とあれば」：如果是（為了）…的話。常見「〜のためとあれば」，後面接「什麼都願意」這類意志。「〜とあって」則是敘述既成事實的原因。"},
+  {id:"g26",t:"g",q:"彼は「もう帰れ」（　）、黙ってドアを指さした。",o:["とばかりに","とあって","ともなく","といえども"],e:"「〜とばかりに」：彷彿在說…似地。實際上沒說出口，但態度、動作表現出來了。"},
+  {id:"g27",t:"g",q:"先生が（　）論文を拝読しました。",o:["お書きになった","お書きした","書かれていただいた","お書き申し上げた"],e:"寫論文的是老師，要用尊敬語「お＋ます形＋になる」，所以是「お書きになった」。「お書きした」「お書き申し上げた」是謙讓語，用在自己的動作。"},
+  {id:"g28",t:"g",q:"この件につきましては、私から部長に（　）。",o:["ご説明申し上げます","ご説明なさいます","ご説明くださいます","ご説明になります"],e:"說明的人是「我」，要用謙讓語「ご＋名詞＋申し上げる」。「なさる」「くださる」「ご〜になる」都是尊敬語，不能用在自己的動作。"},
+  {id:"g29",t:"g",q:"彼は医者である（　）、作家としても活躍している。",o:["かたわら","かたがた","がてら","ながらに"],e:"「〜かたわら」：一邊做本業，一邊也…。指長期並行的兩件事。「かたがた」「がてら」是順便做另一件事，用在一次性的行動。"},
+  {id:"g30",t:"g",q:"散歩（　）、近所の本屋に寄ってきた。",o:["がてら","かたわら","ながら","つつ"],e:"「名詞／ます形＋がてら」：順便。如「散歩がてら」「買い物がてら」。「かたわら」要說「〜のかたわら」而且指長期並行，「ながら」「つつ」要接動詞ます形。"},
+  {id:"g31",t:"g",q:"どんなに頼まれ（　）、その仕事だけは引き受けられない。",o:["ようとも","ながらも","つつも","たりとも"],e:"「どんなに＋意向形＋とも／が」：不管再怎麼…也…。「頼まれようとも」＝就算再怎麼被拜託。"},
+  {id:"g32",t:"g",q:"試合が終わるまでは、一瞬（　）気を抜いてはいけない。",o:["たりとも","ならでは","ともなく","なくして"],e:"「一＋量詞＋たりとも〜ない」：就連一…也不…。如「一瞬たりとも」「一円たりとも」「一日たりとも」。"},
+  {id:"g33",t:"g",q:"彼の成功は、家族の支え（　）語れない。",o:["抜きには","向きには","次第では","限りでは"],e:"「〜抜きには〜ない」：撇開…就無法…。「〜次第では」是視…而定，「〜限りでは」是就…的範圍來說。"},
+
+  // ───────── 句子重組 ─────────
+  {id:"s01",t:"s",pre:"ここまで来たら、",parts:["負ける","わけには","いかない","という"],post:"気持ちで試合に臨んだ。",star:2,e:"「〜わけにはいかない」：基於情理、立場而不能…。「負けるわけにはいかない」整塊接「という気持ち」。"},
+  {id:"s02",t:"s",pre:"これは、社長の",parts:["一存で","決められる","ような","問題では"],post:"ない。",star:1,e:"「一存（いちぞん）で決める」：憑一個人的意思決定。「〜ような問題ではない」：不是那種…的問題。"},
+  {id:"s03",t:"s",pre:"あの二人は、顔を",parts:["合わせた","が","最後","何時間でも"],post:"話し続ける。",star:2,e:"「〜たが最後」：一旦…就沒完沒了、無法收拾。"},
+  {id:"s04",t:"s",pre:"調査の結果、事故は",parts:["起こる","べく","して","起こった"],post:"ことが明らかになった。",star:1,e:"「〜べくして〜た」：該發生的終究發生了，是必然的結果。同一個動詞前後各出現一次：「起こるべくして起こった」。"},
+  {id:"s05",t:"s",pre:"この絵は、",parts:["子どもが","描いた","とは","思えない"],post:"ほど完成度が高い。",star:2,e:"「〜とは思えない」：令人無法相信是…。「ほど」前面接整句「子どもが描いたとは思えない」。"},
+  {id:"s06",t:"s",pre:"この映画は、",parts:["見る者を","感動させ","ずには","おかない"],post:"名作だ。",star:2,e:"「〜ずにはおかない」：必然會使人…，自然而然引發某種情感。接動詞ない形去掉ない：「感動させずにはおかない」。"},
+  {id:"s07",t:"s",pre:"この仕事を任せられるのは、",parts:["彼を","おいて","ほかに","いない"],post:"と思う。",star:1,e:"「〜をおいてほかに〜ない」：除了…之外沒有別的，表示最高評價。"},
+  {id:"s08",t:"s",pre:"卒業生の皆さんの",parts:["今後の","活躍を","願って","やみ"],post:"ません。",star:2,e:"「〜てやまない」：衷心…、一直…不已。接「願う」「祈る」「期待する」等表示心情的動詞。"},
+  {id:"s09",t:"s",pre:"彼は窓の外を",parts:["見る","とも","なく","眺めて"],post:"いた。",star:3,e:"「〜ともなく」：不經意地、沒有特別想…地。前後常用同類動詞，如「見るともなく眺める」「聞くともなく聞く」。"},
+  {id:"s10",t:"s",pre:"被害者の話を聞いて、",parts:["怒りを","禁じ","得","なかった"],post:"。",star:1,e:"「〜を禁じ得ない」：不禁…、忍不住…。接「怒り」「涙」「同情」「驚き」等情感名詞。"},
+  {id:"s11",t:"s",pre:"彼は物事を",parts:["悲観的に","考え","すぎる","きらいが"],post:"ある。",star:2,e:"「〜きらいがある」：有…的傾向，多指不好的傾向。"},
+  {id:"s12",t:"s",pre:"この料理には、",parts:["地元の","人","ならでは","の工夫が"],post:"凝らされている。",star:2,e:"「〜ならではの＋名詞」：只有…才有的。「工夫を凝らす」：下工夫、費心思。"}
+];
+
+(function () {
+  'use strict';
+
+  var KEY = 'n1banzuke.v1';
+  var RANKS = ['序ノ口', '序二段', '三段目', '幕下', '十両', '前頭', '小結', '関脇', '大関', '横綱'];
+  var RANK_FS = [14, 14, 15, 17, 18, 20, 22, 24, 27, 30];
+  var TYPES = {
+    k: { name: '漢字讀音', ja: '漢字読み', ask: '畫線的詞怎麼讀？', sec: 20 },
+    c: { name: '文脈規定', ja: '文脈規定', ask: '選出最適合填入（　）的詞。', sec: 30 },
+    p: { name: '近義替換', ja: '言い換え類義', ask: '選出和畫線部分意思最接近的。', sec: 30 },
+    u: { name: '用法', ja: '用法', ask: '選出這個詞用得正確的句子。', sec: 50 },
+    g: { name: '文法', ja: '文法形式の判断', ask: '選出最適合填入（　）的。', sec: 35 },
+    s: { name: '句子重組', ja: '文の組み立て', ask: '排出正確順序，★ 的位置是哪一個？', sec: 60 }
+  };
+  var ORDER = ['k', 'c', 'p', 'u', 'g', 's'];
+  var QUOTA = { k: 3, c: 3, p: 2, u: 1, g: 4, s: 2 };
+  var BASHO = 15, SET = 10;
+
+  var QMAP = {};
+  Q.forEach(function (q) { QMAP[q.id] = q; });
+
+  var app = document.getElementById('app');
+  var state = load();
+  var view = 'home';
+  var ses = null;
+  var askReset = false;
+  var tick = 0;
+  var cloud = { ref: null, on: false, busy: false, dirty: false, t: 0, tries: 0 };
+
+  /* ── 進度 ── */
+  function blank() {
+    return { v: 1, rank: 0, wins: 0, losses: 0, basho: 0, yusho: 0, day: '', streak: 0, timer: true, q: {}, log: [], updatedAt: 0 };
+  }
+  function normalize(s) {
+    var b = blank();
+    if (!s || typeof s !== 'object') return b;
+    ['rank', 'wins', 'losses', 'basho', 'yusho', 'streak', 'updatedAt'].forEach(function (k) {
+      if (typeof s[k] === 'number' && isFinite(s[k]) && s[k] >= 0) b[k] = Math.floor(s[k]);
+    });
+    b.rank = Math.min(9, b.rank);
+    if (typeof s.day === 'string') b.day = s.day;
+    if (typeof s.timer === 'boolean') b.timer = s.timer;
+    if (s.q && typeof s.q === 'object' && !Array.isArray(s.q)) {
+      Object.keys(s.q).forEach(function (id) {
+        var a = s.q[id];
+        if (QMAP[id] && Array.isArray(a) && a.length === 3) b.q[id] = [a[0] | 0, a[1] | 0, a[2] ? 1 : 0];
+      });
+    }
+    if (Array.isArray(s.log)) {
+      b.log = s.log.filter(function (e) {
+        return e && typeof e.r === 'string' && /^[01]+$/.test(e.r) && typeof e.from === 'number' && typeof e.to === 'number';
+      }).slice(0, 5).map(function (e) {
+        return { r: e.r, from: Math.min(9, Math.max(0, e.from | 0)), to: Math.min(9, Math.max(0, e.to | 0)), d: typeof e.d === 'string' ? e.d : '' };
+      });
+    }
+    return b;
+  }
+  function load() {
+    try { return normalize(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return blank(); }
+  }
+  function saveLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 無法寫入時只留在記憶體 */ }
+  }
+  function save() {
+    state.updatedAt = Date.now();
+    saveLocal();
+    queuePush();
+  }
+
+  /* ── 帳號同步（有 db 能力時才啟用） ── */
+  function setSync() {
+    var el = document.getElementById('sync');
+    if (el) el.textContent = cloud.on ? '進度會同步到你的 Claude 帳號，換裝置也接得上。' : '進度存在這個瀏覽器。';
+  }
+  function initCloud() {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
+      var db = r[0], user = r[1];
+      if (!db || !user) return null;
+      return user.id().then(function (uid) {
+        if (!uid) return null;
+        cloud.ref = db.doc('data/users/' + uid + '/progress');
+        return pull();
+      });
+    }).catch(function () { cloud.ref = null; cloud.on = false; setSync(); });
+  }
+  function pull() {
+    if (!cloud.ref) return Promise.resolve();
+    return cloud.ref.get().then(function (snap) {
+      cloud.on = true;
+      var d = snap.exists ? snap.data() : null;
+      var remoteAt = d && typeof d.updatedAt === 'number' ? d.updatedAt : 0;
+      if (remoteAt > state.updatedAt) {
+        if (view === 'home') {
+          state = normalize(JSON.parse(JSON.stringify(d)));
+          saveLocal();
+          render();
+        }
+      } else if (state.updatedAt > remoteAt) {
+        queuePush();
+      }
+      setSync();
+    }).catch(function () { /* 讀不到就維持本機進度 */ });
+  }
+  function queuePush() {
+    if (!cloud.ref) return;
+    cloud.dirty = true;
+    clearTimeout(cloud.t);
+    cloud.t = setTimeout(flush, 1500);
+  }
+  function flush() {
+    if (!cloud.ref || cloud.busy || !cloud.dirty) return;
+    cloud.busy = true; cloud.dirty = false;
+    cloud.ref.set(JSON.parse(JSON.stringify(state))).then(function () {
+      cloud.busy = false; cloud.tries = 0; cloud.on = true; setSync();
+      if (cloud.dirty) queuePush();
+    }).catch(function (e) {
+      cloud.busy = false;
+      var code = e && e.code;
+      if (code === 'unavailable' && cloud.tries < 3) {
+        cloud.tries++; cloud.dirty = true;
+        clearTimeout(cloud.t); cloud.t = setTimeout(flush, 4000);
+      } else {
+        cloud.ref = null; cloud.on = false; setSync();
+      }
+    });
+  }
+
+  /* ── 小工具 ── */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function mark(s) { return esc(s).replace(/\{([^}]*)\}/g, '<u>$1</u>'); }
+  function plain(s) { return String(s).replace(/[{}]/g, ''); }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function dayStr(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function yesterday() { var y = new Date(); y.setDate(y.getDate() - 1); return dayStr(y); }
+  function markDay() {
+    var t = dayStr(new Date());
+    if (state.day === t) return;
+    state.streak = state.day === yesterday() ? state.streak + 1 : 1;
+    state.day = t;
+  }
+  function liveStreak() {
+    return (state.day === dayStr(new Date()) || state.day === yesterday()) ? state.streak : 0;
+  }
+  function rk(i) { return '<b lang="ja">' + RANKS[i] + '</b>'; }
+
+  /* ── 出題 ── */
+  function weight(id) {
+    var a = state.q[id];
+    if (!a) return 3;          // 沒做過
+    if (a[2] === 0) return 4;  // 上次答錯
+    return 1;
+  }
+  function sample(pool, n) {
+    var items = pool.map(function (q) { return { q: q, w: weight(q.id) }; });
+    var out = [];
+    while (out.length < n && items.length) {
+      var tot = items.reduce(function (s, i) { return s + i.w; }, 0);
+      var r = Math.random() * tot, k = 0;
+      for (; k < items.length - 1; k++) { r -= items[k].w; if (r <= 0) break; }
+      out.push(items.splice(k, 1)[0].q);
+    }
+    return out;
+  }
+  function ofType(t) { return Q.filter(function (q) { return q.t === t; }); }
+  function wrongIds() {
+    return Q.filter(function (q) { var a = state.q[q.id]; return a && a[2] === 0; }).map(function (q) { return q.id; });
+  }
+  function typeStats(t) {
+    var tot = 0, ok = 0, seen = 0;
+    Q.forEach(function (q) {
+      if (q.t !== t) return;
+      tot++;
+      var a = state.q[q.id];
+      if (a) { seen++; if (a[2] === 1) ok++; }
+    });
+    return { tot: tot, ok: ok, seen: seen };
+  }
+  function correctIdx(q) { return q.t === 's' ? q.star : 0; }
+  function optText(q, k) { return q.t === 's' ? q.parts[k] : q.o[k]; }
+
+  /* ── 流程 ── */
+  function begin(mode, type) {
+    var ids;
+    if (mode === 'basho') {
+      ids = [];
+      ORDER.forEach(function (t) { sample(ofType(t), QUOTA[t]).forEach(function (q) { ids.push(q.id); }); });
+    } else if (mode === 'review') {
+      ids = shuffle(wrongIds()).slice(0, BASHO);
+    } else {
+      ids = shuffle(sample(type === 'all' ? Q : ofType(type), SET)).map(function (q) { return q.id; });
+    }
+    if (!ids.length) return;
+    ses = { mode: mode, type: type || null, ids: ids, i: 0, res: [], picks: [], pick: null, opts: null, end: null, span: 0, quit: false, sum: null, from: state.rank };
+    view = 'bout';
+    startQ();
+    render();
+    window.scrollTo(0, 0);
+  }
+  function startQ() {
+    var q = QMAP[ses.ids[ses.i]];
+    ses.pick = null;
+    ses.opts = shuffle([0, 1, 2, 3]);
+    if (ses.mode === 'basho' && state.timer) {
+      ses.span = TYPES[q.t].sec * 1000;
+      ses.end = Date.now() + ses.span;
+    } else { ses.end = null; ses.span = 0; }
+  }
+  function answer(k) {
+    if (!ses || ses.pick !== null) return;
+    stopClock();
+    var q = QMAP[ses.ids[ses.i]];
+    var ok = k === correctIdx(q);
+    ses.pick = k;
+    ses.res.push(ok ? 1 : 0);
+    ses.picks.push(k);
+    var a = state.q[q.id] || [0, 0, 0];
+    a[ok ? 0 : 1]++; a[2] = ok ? 1 : 0;
+    state.q[q.id] = a;
+    markDay();
+    save();
+    render();
+    var nx = document.getElementById('next');
+    if (nx) nx.focus({ preventScroll: true });
+    var v = document.getElementById('verdict');
+    if (v && v.scrollIntoView) v.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function next() {
+    if (!ses || ses.pick === null) return;
+    if (ses.i + 1 >= ses.ids.length) { finish(); return; }
+    ses.i++;
+    startQ();
+    render();
+    window.scrollTo(0, 0);
+  }
+  function settle(rank, wins) {
+    if (wins >= 8) {
+      if (rank === 9) return 9;
+      if (rank === 8) return wins >= 13 ? 9 : 8;
+      return Math.min(8, rank + (wins >= 13 ? 2 : 1));
+    }
+    return rank === 9 ? 9 : Math.max(0, rank - 1);
+  }
+  function finish() {
+    var wins = ses.res.reduce(function (s, r) { return s + r; }, 0);
+    var losses = ses.res.length - wins;
+    ses.sum = { wins: wins, losses: losses, from: state.rank, to: state.rank, yusho: false };
+    if (ses.mode === 'basho') {
+      var to = settle(state.rank, wins);
+      ses.sum.to = to;
+      ses.sum.yusho = wins >= 13;
+      state.wins += wins; state.losses += losses; state.basho++;
+      if (ses.sum.yusho) state.yusho++;
+      state.log.unshift({ r: ses.res.join(''), from: state.rank, to: to, d: dayStr(new Date()) });
+      state.log = state.log.slice(0, 5);
+      state.rank = to;
+      save();
+    }
+    view = 'result';
+    render();
+    window.scrollTo(0, 0);
+  }
+  function goHome() {
+    stopClock();
+    ses = null; view = 'home'; askReset = false;
+    render();
+    window.scrollTo(0, 0);
+    pull();
+  }
+
+  /* ── 計時 ── */
+  function stopClock() { if (tick) { clearInterval(tick); tick = 0; } }
+  function paintClock() {
+    if (!ses || ses.end === null) return true;
+    var left = ses.end - Date.now();
+    if (left <= 0) return false;
+    var bar = document.getElementById('clock-bar'), n = document.getElementById('clock-n'), box = document.getElementById('clock');
+    if (bar) bar.style.transform = 'scaleX(' + Math.max(0, left / ses.span).toFixed(3) + ')';
+    if (n) n.textContent = '剩 ' + Math.ceil(left / 1000) + ' 秒';
+    if (box) box.classList.toggle('low', left < 6000);
+    return true;
+  }
+  function runClock() {
+    stopClock();
+    if (!ses || view !== 'bout' || ses.end === null || ses.pick !== null) return;
+    paintClock();
+    tick = setInterval(function () { if (!paintClock()) answer(-1); }, 200);
+  }
+
+  /* ── 畫面 ── */
+  function hoshi(res, n, opt) {
+    opt = opt || {};
+    var h = '<ol class="hoshi' + (opt.cls ? ' ' + opt.cls : '') + '" style="--n:' + n + '" aria-label="' + esc(opt.label || '星取表') + '">';
+    for (var i = 0; i < n; i++) {
+      var c = i < res.length ? (res[i] ? 'w' : 'l') : (i === opt.cur ? 'cur' : '');
+      if (opt.pop === i) c += ' pop';
+      h += '<li class="' + c + '" style="--i:' + i + '"></li>';
+    }
+    return h + '</ol>';
+  }
+  function stemHtml(q, reveal) {
+    if (q.t === 'u') return '<p class="stem word" lang="ja">' + esc(q.q) + '</p>';
+    if (q.t === 's') {
+      var s = '';
+      for (var i = 0; i < 4; i++) {
+        var star = i === q.star;
+        s += reveal
+          ? '<span class="slot filled' + (star ? ' star' : '') + '">' + (star ? '★' : '') + esc(q.parts[i]) + '</span>'
+          : '<span class="slot' + (star ? ' star' : '') + '">' + (star ? '★' : '&nbsp;') + '</span>';
+      }
+      return '<p class="stem" lang="ja">' + esc(q.pre) + s + esc(q.post) + '</p>';
+    }
+    return '<p class="stem" lang="ja">' + mark(q.q) + '</p>';
+  }
+  function stemPlain(q) {
+    if (q.t === 'u') return '「' + q.q + '」的用法';
+    if (q.t === 's') return q.pre + '＿ ＿ ＿ ＿' + q.post;
+    return plain(q.q);
+  }
+  function answerHtml(q) {
+    if (q.t === 's') {
+      return '<p class="ans" lang="ja"><span lang="zh-Hant">正確順序</span>' + esc(q.pre) +
+        q.parts.map(function (p, i) { return i === q.star ? '<u>' + esc(p) + '</u>' : esc(p); }).join('') + esc(q.post) + '</p>';
+    }
+    return '<p class="ans" lang="ja"><span lang="zh-Hant">正解</span>' + (q.t === 'u' ? mark(q.o[0]) : esc(q.o[0])) + '</p>';
+  }
+
+  function vHome() {
+    var r = state.rank, wrong = wrongIds().length;
+    var rule = r === 9 ? '横綱不會降級，繼續拿優勝。'
+      : r === 8 ? '本場所拿 13 勝以上，升上' + rk(9) + '。'
+      : '本場所 8 勝以上，升上' + rk(r + 1) + '。';
+    var h = '<header class="top"><h1>N1 <span lang="ja">番付</span></h1><p>日檢 N1 刷題，從序ノ口打到横綱。</p></header>';
+
+    h += '<ol class="banzuke" aria-label="番付表，由右到左從横綱到序ノ口">';
+    for (var i = 9; i >= 0; i--) {
+      var c = i === r ? 'is-now' : i < r ? 'is-past' : '';
+      h += '<li class="' + c + '" style="--w:' + (RANK_FS[i] + 12) + ';--fs:' + RANK_FS[i] + 'px"' + (i === r ? ' aria-current="true"' : '') + '>' +
+        '<span class="nm" lang="ja">' + RANKS[i] + '</span>' + (i === r ? '<span class="you">你</span>' : '') + '</li>';
+    }
+    h += '</ol>';
+    h += '<p class="now">現在番付' + rk(r) + '。' + rule + '</p>';
+
+    h += '<dl class="stats">' +
+      '<div><dt>通算</dt><dd>' + state.wins + '<small>勝</small>' + state.losses + '<small>敗</small></dd></div>' +
+      '<div><dt>出賽</dt><dd>' + state.basho + '<small>場所</small></dd></div>' +
+      '<div><dt>優勝</dt><dd>' + state.yusho + '<small>回</small></dd></div>' +
+      '<div><dt>連續練習</dt><dd>' + liveStreak() + '<small>天</small></dd></div></dl>';
+
+    h += '<section class="play">' +
+      '<button class="big primary" data-act="basho"><span class="disp" lang="ja">本場所</span><small>15 題定勝負，計入番付</small></button>' +
+      '<label class="chk" for="opt-timer"><input type="checkbox" id="opt-timer"' + (state.timer ? ' checked' : '') + '>本場所每題限時，時間到算黒星</label>' +
+      '<button class="big" data-act="review"' + (wrong ? '' : ' disabled') + '><span class="disp" lang="ja">雪辱</span><small>' +
+      (wrong ? '把答錯的 ' + wrong + ' 題贏回來' : '目前沒有答錯的題目') + '</small></button></section>';
+
+    h += '<section class="sec"><h2><span class="disp" lang="ja">稽古</span>挑題型練 10 題，不計番付</h2><ul class="kinds">';
+    ORDER.forEach(function (t) {
+      var s = typeStats(t), pct = s.tot ? Math.round(s.ok / s.tot * 100) : 0;
+      h += '<li><button class="kind-row" data-act="keiko" data-type="' + t + '">' +
+        '<span class="nm">' + TYPES[t].name + '<small lang="ja">' + TYPES[t].ja + '</small></span>' +
+        '<span class="go">練 10 題</span>' +
+        '<span class="meter"><i><b style="width:' + pct + '%"></b></i>已答對 ' + s.ok + ' / ' + s.tot + ' 題</span></button></li>';
+    });
+    h += '<li><button class="kind-row" data-act="keiko" data-type="all"><span class="nm">全部題型混合</span><span class="go">練 10 題</span>' +
+      '<span class="meter">題庫共 ' + Q.length + ' 題</span></button></li></ul></section>';
+
+    if (state.log.length) {
+      h += '<section class="sec"><h2>最近的場所</h2><ol class="log">';
+      state.log.forEach(function (e) {
+        var w = (e.r.match(/1/g) || []).length, l = e.r.length - w;
+        var mv = e.to > e.from ? '升上 ' + RANKS[e.to] : e.to < e.from ? '降到 ' + RANKS[e.to] : '留在 ' + RANKS[e.to];
+        h += '<li><span class="res">' + w + '勝' + l + '敗</span><span class="mv" lang="ja">' + esc(e.d) + '　' + mv + '</span>' +
+          hoshi(e.r.split('').map(Number), e.r.length, { cls: 'mini', label: w + '勝' + l + '敗的星取表' }) + '</li>';
+      });
+      h += '</ol></section>';
+    }
+
+    h += '<details class="rules"><summary>升降級怎麼算</summary><ul>' +
+      '<li>本場所一場 15 題，照正式考試順序出：漢字讀音、文脈規定、近義替換、用法、文法、句子重組。</li>' +
+      '<li>8 勝以上是勝ち越し，升一級。13 勝以上連升兩級，記一次優勝。</li>' +
+      '<li>7 勝以下是負け越し，降一級。</li>' +
+      '<li>大関要 13 勝以上才能升横綱。横綱不會降級。</li>' +
+      '<li>沒做過和上次答錯的題目會優先出現。○ 是白星（答對），● 是黒星（答錯）。</li></ul>' +
+      '<div class="reset">' + (askReset
+        ? '<span>確定清除所有進度？這個動作無法復原。</span><button class="btn sm danger" data-act="reset-yes">清除進度</button><button class="ghost" data-act="reset-no">保留</button>'
+        : '<button class="link" data-act="reset">清除所有進度</button>') + '</div></details>';
+
+    h += '<footer class="foot"><p id="sync"></p>' +
+      '<p>題目是依 JLPT N1 題型出的原創練習題，不是官方試題。官方範例題在 <a href="https://www.jlpt.jp/tw/samples/sampleindex.html">jlpt.jp</a>。</p></footer>';
+    return h;
+  }
+
+  function vBout() {
+    var q = QMAP[ses.ids[ses.i]], T = TYPES[q.t], done = ses.pick !== null;
+    var n = ses.ids.length, w = ses.res.reduce(function (s, r) { return s + r; }, 0), l = ses.res.length - w;
+    var modeName = ses.mode === 'basho' ? '本場所' : ses.mode === 'review' ? '雪辱' : '稽古';
+    var sub = ses.mode === 'basho' ? RANKS[ses.from] : ses.mode === 'keiko' ? (ses.type === 'all' ? '全部題型' : TYPES[ses.type].name) : '錯題重打';
+    var h = '<header class="bar"><button class="ghost" data-act="quit">離開</button>' +
+      '<span class="mode" lang="ja">' + modeName + '<small>' + sub + '　第 ' + (ses.i + 1) + ' / ' + n + ' 題</small></span>' +
+      '<span class="tally">' + w + '勝' + l + '敗</span></header>';
+    if (ses.quit) {
+      h += '<div class="quit" role="alertdialog" aria-label="確認離開"><span>' +
+        (ses.mode === 'basho' ? '現在離開算休場，這場所不計入番付。已作答的題目仍會記錄。' : '現在離開，已作答的題目仍會記錄。') +
+        '</span><button class="btn sm danger" data-act="quit-yes">離開</button><button class="ghost" data-act="quit-no">繼續作答</button></div>';
+    }
+    h += hoshi(ses.res, n, { cur: done ? -1 : ses.i, pop: done ? ses.i : -1, label: '星取表，' + w + '勝' + l + '敗' });
+    if (ses.end !== null && !done) {
+      h += '<div class="clock" id="clock"><i><b id="clock-bar"></b></i><span id="clock-n">剩 ' + Math.ceil(ses.span / 1000) + ' 秒</span></div>';
+    }
+    h += '<section class="q"><p class="kind"><b>' + T.name + '</b>' + T.ask + '</p>' + stemHtml(q, done) + '<div class="opts">';
+    var ci = correctIdx(q);
+    ses.opts.forEach(function (k, pos) {
+      var cls = '', tag = '';
+      if (done) {
+        if (k === ci) { cls = ' is-right'; tag = '○ 正解'; }
+        else if (k === ses.pick) { cls = ' is-wrong'; tag = '● 你選的'; }
+        else cls = ' is-dim';
+      }
+      h += '<button class="opt' + cls + '" data-act="ans" data-k="' + k + '"' + (done ? ' disabled' : '') + '>' +
+        '<span class="mk">' + (pos + 1) + '</span><span class="tx" lang="ja">' + (q.t === 'u' ? mark(q.o[k]) : esc(optText(q, k))) + '</span>' +
+        '<span class="tag">' + tag + '</span></button>';
+    });
+    h += '</div></section>';
+    if (done) {
+      var ok = ses.pick === ci;
+      h += '<section class="verdict ' + (ok ? 'won' : 'lost') + '" id="verdict" aria-live="polite">' +
+        '<h2 lang="ja">' + (ok ? '○ 白星' : '● 黒星') + '<small lang="zh-Hant">' + (ok ? '答對了' : ses.pick === -1 ? '時間到' : '答錯了') + '</small></h2>' +
+        answerHtml(q) + '<p class="why">' + esc(q.e) + '</p></section>' +
+        '<div class="nextbar"><button class="btn" id="next" data-act="next">' + (ses.i + 1 >= n ? '看結果' : '下一題') + '</button></div>';
+    }
+    return h;
+  }
+
+  function vResult() {
+    var s = ses.sum, basho = ses.mode === 'basho';
+    var title = basho ? '本場所結果' : ses.mode === 'review' ? '雪辱結果' : '稽古結果';
+    var h = '<header class="top"><h1 lang="ja">' + title + '</h1></header>';
+    h += '<div class="final"><p class="score" lang="ja">' + s.wins + '勝' + s.losses + '敗</p>';
+    if (basho) {
+      var d = (ses.res.length * 55 + 200) + 'ms';
+      if (s.yusho) h += '<p class="stamp s-gold drop" lang="ja" style="--d:' + d + '">優勝</p>';
+      else if (s.wins >= 8) h += '<p class="stamp s-win drop" lang="ja" style="--d:' + d + '">勝ち越し</p>';
+      else h += '<p class="stamp s-loss drop" lang="ja" style="--d:' + d + '">負け越し</p>';
+    }
+    h += '</div>';
+    if (basho) {
+      h += '<p class="move">' + (s.to > s.from
+        ? rk(s.from) + ' → ' + rk(s.to) + '　<span class="up">升級</span>'
+        : s.to < s.from ? rk(s.from) + ' → ' + rk(s.to) + '　<span class="down">降級</span>'
+        : '留在' + rk(s.to) + (s.from === 8 && s.wins >= 8 ? '。升横綱要 13 勝以上。' : s.from === 9 ? '。横綱不會降級。' : s.from === 0 ? '。序ノ口不會再往下降。' : '。')) + '</p>';
+    } else if (ses.mode === 'review') {
+      var left = wrongIds().length;
+      h += '<p class="move">' + (left ? '還有 ' + left + ' 題沒贏回來。' : '錯題全部贏回來了。') + '</p>';
+    }
+    h += hoshi(ses.res, ses.res.length, { cls: 'reveal', label: s.wins + '勝' + s.losses + '敗的星取表' });
+
+    var miss = [];
+    ses.res.forEach(function (r, i) { if (!r) miss.push(i); });
+    h += '<section class="sec misses"><h2>' + (miss.length ? '<span class="disp" lang="ja">黒星</span>' + miss.length + ' 題，點開看解析' : '沒有黒星') + '</h2>';
+    miss.forEach(function (i) {
+      var q = QMAP[ses.ids[i]], pk = ses.picks[i];
+      h += '<details><summary><span class="k">' + TYPES[q.t].name + '</span><span class="s" lang="ja">' + esc(stemPlain(q)) + '</span></summary><div class="body">' +
+        '<p class="yours">' + (pk === -1 ? '時間到，沒有作答' : '你選的：<span lang="ja">' + esc(plain(optText(q, pk))) + '</span>') + '</p>' +
+        answerHtml(q) + '<p class="why">' + esc(q.e) + '</p></div></details>';
+    });
+    h += '</section>';
+
+    h += '<div class="actions">';
+    if (basho) h += '<button class="btn" data-act="basho">再打一場</button>';
+    else if (ses.mode === 'review' && wrongIds().length) h += '<button class="btn" data-act="review">繼續雪辱</button>';
+    else if (ses.mode === 'keiko') h += '<button class="btn" data-act="keiko" data-type="' + ses.type + '">再練 10 題</button>';
+    h += '<button class="btn alt" data-act="home">回番付</button></div>';
+    return h;
+  }
+
+  function render() {
+    app.innerHTML = view === 'bout' ? vBout() : view === 'result' ? vResult() : vHome();
+    if (view === 'home') setSync();
+    runClock();
+  }
+
+  /* ── 事件 ── */
+  app.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'basho') begin('basho');
+    else if (act === 'review') begin('review');
+    else if (act === 'keiko') begin('keiko', el.getAttribute('data-type'));
+    else if (act === 'ans') answer(Number(el.getAttribute('data-k')));
+    else if (act === 'next') next();
+    else if (act === 'home') goHome();
+    else if (act === 'quit') { if (view === 'bout') { ses.quit = true; render(); } }
+    else if (act === 'quit-no') { ses.quit = false; render(); }
+    else if (act === 'quit-yes') goHome();
+    else if (act === 'reset') { askReset = true; render(); }
+    else if (act === 'reset-no') { askReset = false; render(); }
+    else if (act === 'reset-yes') { state = blank(); askReset = false; save(); render(); }
+  });
+  app.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'opt-timer') { state.timer = ev.target.checked; save(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (view !== 'bout' || !ses || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ses.pick === null && ev.key >= '1' && ev.key <= '4') {
+      ev.preventDefault();
+      answer(ses.opts[Number(ev.key) - 1]);
+    } else if (ses.pick !== null && ev.key === 'Enter' && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) {
+      ev.preventDefault();
+      next();
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && view === 'home') pull();
+  });
+
+  /* ── 啟動（改版時保留進行中的一局） ── */
+  var hot = window.claude && window.claude.hot;
+  if (hot && typeof hot.snapshot === 'function') {
+    hot.snapshot(function () { return { view: view, ses: ses }; });
+  }
+  function start(d) {
+    try {
+      if (d && d.ses && Array.isArray(d.ses.ids) && d.ses.ids.every(function (id) { return QMAP[id]; }) && (d.view === 'bout' || d.view === 'result')) {
+        ses = d.ses; view = d.view;
+        if (view === 'bout' && ses.pick === null && ses.end !== null) ses.end = Date.now() + ses.span;
+      }
+    } catch (e) { ses = null; view = 'home'; }
+    render();
+    initCloud();
+  }
+  if (hot && typeof hot.ready === 'function') hot.ready(start);
+  else start((hot && hot.data) || {});
+})();
+
+</script>
+</body>
+</html>
